@@ -48,36 +48,46 @@ if (me.status !== 200) {
 const owner = me.data.login;
 console.log(`  ok  ${owner}`);
 
-console.log(`2. Membuat repository private ${owner}/${NAME}`);
+console.log(`2. Menyiapkan repository private ${owner}/${NAME}`);
 const existing = await api(`/repos/${owner}/${NAME}`);
+let repo;
 if (existing.status === 200) {
-  throw new Error(`Repository ${existing.data.full_name} sudah ada. Hentikan sebelum menimpa.`);
+  repo = existing.data;
+  if (!repo.private) {
+    throw new Error(`Repository ${repo.full_name} sudah ada dan bersifat public. Tidak diubah otomatis.`);
+  }
+  console.log(`  ok  sudah ada: ${repo.html_url}`);
+} else {
+  const created = await api('/user/repos', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: NAME,
+      private: true,
+      description: 'Presensi digital SMP EMPAT LIMA 3 KEDUNGPRING (React, TypeScript, Supabase, PWA)',
+      has_issues: true,
+      has_wiki: false
+    })
+  });
+  if (created.status !== 201) {
+    const reason = created.data?.message ?? JSON.stringify(created.data).slice(0, 200);
+    throw new Error(
+      `Gagal membuat repository (${created.status}): ${reason}. ` +
+      'Fine-grained token tidak dapat membuat repo; gunakan classic PAT dengan scope "repo" atau berikan URL repo yang sudah ada.'
+    );
+  }
+  repo = created.data;
+  console.log(`  ok  dibuat: ${repo.html_url}`);
 }
-const created = await api('/user/repos', {
-  method: 'POST',
-  body: JSON.stringify({
-    name: NAME,
-    private: true,
-    description: 'Presensi digital SMP EMPAT LIMA 3 KEDUNGPRING (React, TypeScript, Supabase, PWA)',
-    has_issues: true,
-    has_wiki: false
-  })
-});
-if (created.status !== 201) {
-  const reason = created.data?.message ?? JSON.stringify(created.data).slice(0, 200);
-  throw new Error(
-    `Gagal membuat repository (${created.status}): ${reason}. ` +
-    'Fine-grained token tidak dapat membuat repo; gunakan classic PAT dengan scope "repo" atau berikan URL repo yang sudah ada.'
-  );
-}
-console.log(`  ok  ${created.data.html_url}`);
 
 console.log('3. Menambahkan remote origin');
-git(['remote', 'remove', 'origin']);
+const remotes = spawnSync('git', ['remote'], { encoding: 'utf8' });
+if ((remotes.stdout ?? '').split(/\s+/).includes('origin')) {
+  git(['remote', 'remove', 'origin']);
+}
 git(['remote', 'add', 'origin', `https://github.com/${owner}/${NAME}.git`]);
 console.log('  ok  origin = https://github.com/' + owner + '/' + NAME + '.git');
 
 console.log('4. Mendorong cabang main');
 git(['push', `https://x-access-token:${token}@github.com/${owner}/${NAME}.git`, 'main:main']);
 
-console.log(`\nSelesai: ${created.data.html_url}`);
+console.log(`\nSelesai: ${repo.html_url}`);
