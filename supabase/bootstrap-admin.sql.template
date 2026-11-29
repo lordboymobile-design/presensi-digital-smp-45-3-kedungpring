@@ -1,0 +1,66 @@
+-- =============================================================================
+-- BOOTSTRAP ADMINISTRATOR PERTAMA — JALANKAN HANYA SEKALI
+-- =============================================================================
+-- Cara aman:
+--   1. Jalankan kedua file di supabase/migrations/ di Supabase SQL Editor.
+--   2. Di terminal proyek ini jalankan:  npm run hash:admin -- 'kata-sandi-anda'
+--      (jangan simpan kata sandi atau hash di repo / .env / frontend)
+--   3. Salin SQL di bawah ke SQL Editor, ganti tiga nilai REPLACE_WITH_... lalu
+--      jalankan. Tutup tab setelah selesai.
+--   4. Hapus hash dari clipboard/riwayat terminal. Login di /login.
+--
+-- Kata sandi tidak pernah dikirim ke frontend; yang dikirim ke database hanya
+-- hash bcrypt yang dibuat di terminal administrator.
+-- =============================================================================
+
+do $$
+declare
+  v_email text := lower(btrim('REPLACE_WITH_EMAIL'));
+  v_hash  text := btrim('REPLACE_WITH_BCRYPT_HASH');
+  v_name  text := btrim('REPLACE_WITH_FULL_NAME');
+  v_uid   uuid;
+begin
+  if exists (select 1 from public.profiles where role = 'administrator') then
+    raise exception 'Administrator sudah ada. Bootstrap tidak dijalankan ulang.';
+  end if;
+
+  if v_email !~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' then
+    raise exception 'Format email tidak valid';
+  end if;
+  if char_length(v_name) not between 2 and 120 then
+    raise exception 'Nama administrator harus 2-120 karakter';
+  end if;
+  if v_hash !~ '^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$' then
+    raise exception 'Hash bcrypt tidak valid. Buat dengan: npm run hash:admin';
+  end if;
+  if exists (select 1 from auth.users u where lower(u.email) = v_email) then
+    raise exception 'Email sudah terdaftar di Auth. Gunakan email lain atau ubah akun tersebut.';
+  end if;
+
+  v_uid := gen_random_uuid();
+
+  insert into auth.users (
+    id, email, encrypted_password, email_confirmed_at,
+    raw_user_meta_data, created_at, updated_at, aud, role
+  ) values (
+    v_uid, v_email, v_hash, now(),
+    jsonb_build_object('full_name', v_name, 'role', 'administrator'),
+    now(), now(), 'authenticated', 'authenticated'
+  );
+
+  insert into auth.identities (
+    id, user_id, provider_id, identity_data, provider,
+    last_sign_in_at, created_at, updated_at
+  ) values (
+    gen_random_uuid(), v_uid, v_uid::text,
+    jsonb_build_object('sub', v_uid::text, 'email', v_email),
+    'email', now(), now(), now()
+  );
+
+  insert into public.profiles (id, email, full_name, role, is_active)
+  values (v_uid, v_email, v_name, 'administrator', true);
+end $$;
+
+-- Verifikasi (hasilnya harus 1 baris dengan role administrator):
+-- select p.email, pr.full_name, pr.role, pr.is_active
+-- from auth.users p join public.profiles pr on pr.id = p.id;

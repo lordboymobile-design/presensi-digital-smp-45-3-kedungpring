@@ -1,0 +1,48 @@
+{
+  "name": "presensi-digital-smp-45-3-kedungpring",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "test:sql": "node scripts/test-sql.mjs",
+    "test:watch": "vitest",
+    "hash:admin": "node scripts/generate-admin-hash.mjs",
+    "setup:supabase:db": "node scripts/setup-supabase-db.mjs",
+    "setup:key": "node scripts/write-anon-key.mjs",
+    "deploy:create-teacher": "node scripts/deploy-create-teacher.mjs",
+    "apply:school-settings": "node scripts/apply-school-settings.mjs",
+    "check:rls": "node scripts/check-rls.mjs",
+    "icons": "python3 scripts/generate-icons.py"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "bcryptjs": "^3.0.3",
+    "idb": "^8.0.4",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^1.83.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "fake-indexeddb": "^6.2.8",
+    "pg": "^8.23.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
