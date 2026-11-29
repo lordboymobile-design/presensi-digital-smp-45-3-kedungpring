@@ -16,6 +16,7 @@
     "setup:key": "node scripts/write-anon-key.mjs",
     "deploy:create-teacher": "node scripts/deploy-create-teacher.mjs",
     "apply:school-settings": "node scripts/apply-school-settings.mjs",
+    "push:github": "node scripts/push-to-github.mjs",
     "check:rls": "node scripts/check-rls.mjs",
     "icons": "python3 scripts/generate-icons.py"
   },
